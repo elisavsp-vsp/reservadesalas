@@ -6,7 +6,8 @@ import br.ufscar.reservasalas.service.HorarioFuncionamento;
 import br.ufscar.reservasalas.service.RegraNegocioException;
 import br.ufscar.reservasalas.service.ReservaService;
 import br.ufscar.reservasalas.service.SalaService;
-import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,6 +27,7 @@ public class SalaController {
     private final ReservaService reservaService;
     private final Clock clock;
 
+    @Autowired
     public SalaController(SalaService salaService, ReservaService reservaService, Clock clock) {
         this.salaService = salaService;
         this.reservaService = reservaService;
@@ -41,7 +43,7 @@ public class SalaController {
     @GetMapping("/salas/{id}")
     public String detalhe(@PathVariable Long id,
                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data,
-                          HttpSession sessao, Model model, RedirectAttributes flash) {
+                          @AuthenticationPrincipal UsuarioLogado usuario, Model model, RedirectAttributes flash) {
         Sala sala;
         try {
             sala = salaService.buscar(id);
@@ -50,13 +52,11 @@ public class SalaController {
             return "redirect:/salas";
         }
         LocalDate dataConsulta = data != null ? data : LocalDate.now(clock);
-        UsuarioLogado usuario = (UsuarioLogado) sessao.getAttribute(UsuarioLogado.ATRIBUTO_SESSAO);
 
         model.addAttribute("sala", sala);
         model.addAttribute("data", dataConsulta);
-        model.addAttribute("hoje", LocalDate.now(clock));
         model.addAttribute("diaUtil", HorarioFuncionamento.diaUtil(dataConsulta));
-        model.addAttribute("horarios", reservaService.horariosDoDia(id, dataConsulta, usuario.id()));
+        model.addAttribute("horarios", reservaService.horariosDoDia(sala, dataConsulta, usuario.getId()));
         return "salas/detalhe";
     }
 }

@@ -9,6 +9,7 @@ public record HorarioView(LocalTime inicio, LocalTime fim, Status status) {
         DISPONIVEL,
         RESERVADO,
         MINHA_RESERVA,
+        INDISPONIVEL,
         PASSADO
     }
 

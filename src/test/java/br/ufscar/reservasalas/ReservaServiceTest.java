@@ -17,6 +17,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.*;
 import java.util.List;
@@ -25,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Relogio fixo: segunda-feira, 09/11/2026, 07:00. */
+@ActiveProfiles({"test", "demo"})
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:teste-servico;DB_CLOSE_DELAY=-1")
 @Transactional
 class ReservaServiceTest {
@@ -44,6 +47,7 @@ class ReservaServiceTest {
     }
 
     @Autowired ReservaService reservaService;
+    @Autowired PasswordEncoder passwordEncoder;
     @Autowired UsuarioService usuarioService;
     @Autowired UsuarioRepository usuarioRepository;
     @Autowired SalaRepository salaRepository;
@@ -55,7 +59,7 @@ class ReservaServiceTest {
 
     @BeforeEach
     void preparar() {
-        aluno1 = usuarioRepository.findByRa("824695").orElseThrow();
+        aluno1 = usuarioRepository.findByRa("100001").orElseThrow();
         admin = usuarioRepository.findByRa("admin").orElseThrow();
         aluno2 = usuarioRepository.findByRa("999999")
                 .orElseGet(() -> usuarioService.cadastrarAluno("Outro Aluno", "outro@ufscar.br", "999999", "abcdef"));
@@ -77,16 +81,16 @@ class ReservaServiceTest {
 
         assertThatThrownBy(() -> reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(15, 0)))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessage("Horário indisponível.");
+                .hasMessage("error.booking.conflict");
     }
 
     @Test
     void mesmoHorarioEmOutraSalaOuOutroDiaEhPermitido() {
         Sala outra = salaRepository.findAllByOrderByIdentificacaoAsc().get(1);
-        reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(15, 0));
+        reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(16, 0));
 
-        reservaService.reservar(aluno2.getId(), outra.getId(), TERCA, LocalTime.of(15, 0));
-        reservaService.reservar(aluno2.getId(), sala.getId(), TERCA.plusDays(1), LocalTime.of(15, 0));
+        reservaService.reservar(aluno2.getId(), outra.getId(), TERCA, LocalTime.of(16, 0));
+        reservaService.reservar(aluno2.getId(), sala.getId(), TERCA.plusDays(1), LocalTime.of(16, 0));
     }
 
     @Test
@@ -130,7 +134,7 @@ class ReservaServiceTest {
         Sala manutencao = salaRepository.findAllByOrderByIdentificacaoAsc().get(3); // Sala 04
         assertThatThrownBy(() -> reservaService.reservar(aluno1.getId(), manutencao.getId(), TERCA, LocalTime.of(9, 0)))
                 .isInstanceOf(RegraNegocioException.class)
-                .hasMessageContaining("indisponível");
+                .hasMessage("error.room.unavailable");
     }
 
     @Test
@@ -141,19 +145,19 @@ class ReservaServiceTest {
 
     @Test
     void alunoCancelaApenasAsPropriasReservas() {
-        Reserva r = reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(10, 0));
+        Reserva r = reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(14, 0));
 
         assertThatThrownBy(() -> reservaService.cancelarComoAluno(r.getId(), aluno2.getId()))
                 .isInstanceOf(RegraNegocioException.class);
-        assertThat(reservaService.listarDoAluno(aluno1.getId())).hasSize(1);
+        assertThat(reservaService.listarDoAluno(aluno1.getId())).extracting(Reserva::getId).contains(r.getId());
 
         reservaService.cancelarComoAluno(r.getId(), aluno1.getId());
-        assertThat(reservaService.listarDoAluno(aluno1.getId())).isEmpty();
+        assertThat(reservaService.listarDoAluno(aluno1.getId())).extracting(Reserva::getId).doesNotContain(r.getId());
     }
 
     @Test
     void administradorCancelaQualquerReserva() {
-        Reserva r = reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(10, 0));
+        Reserva r = reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(14, 0));
 
         reservaService.cancelarComoAdministrador(r.getId());
 
@@ -163,28 +167,58 @@ class ReservaServiceTest {
     @Test
     void horariosDoDiaIndicamDisponiveisReservadosEMinhas() {
         reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(9, 0));
-        reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(10, 0));
+        reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(11, 0));
 
-        List<HorarioView> horarios = reservaService.horariosDoDia(sala.getId(), TERCA, aluno1.getId());
+        List<HorarioView> horarios = reservaService.horariosDoDia(sala, TERCA, aluno1.getId());
 
         assertThat(horarios).hasSize(10); // 08-12 (4) + 14-20 (6)
         assertThat(horarios).filteredOn(h -> h.inicio().equals(LocalTime.of(9, 0)))
                 .extracting(HorarioView::status).containsExactly(HorarioView.Status.MINHA_RESERVA);
-        assertThat(horarios).filteredOn(h -> h.inicio().equals(LocalTime.of(10, 0)))
+        assertThat(horarios).filteredOn(h -> h.inicio().equals(LocalTime.of(11, 0)))
                 .extracting(HorarioView::status).containsExactly(HorarioView.Status.RESERVADO);
         assertThat(horarios).filteredOn(h -> h.inicio().equals(LocalTime.of(8, 0)))
                 .extracting(HorarioView::status).containsExactly(HorarioView.Status.DISPONIVEL);
-        assertThat(reservaService.horariosDoDia(sala.getId(), SABADO, aluno1.getId())).isEmpty();
+        assertThat(reservaService.horariosDoDia(sala, SABADO, aluno1.getId())).isEmpty();
+    }
+
+    @Test
+    void reagendaSemTrocarIdentificadorEOcupacaoAnteriorEhLiberada() {
+        Reserva original = reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(16, 0));
+        Sala destino = salaRepository.findAllByOrderByIdentificacaoAsc().get(1);
+
+        Reserva editada = reservaService.editar(original.getId(), aluno1.getId(), destino.getId(),
+                TERCA.plusDays(1), LocalTime.of(19, 0));
+
+        assertThat(editada.getId()).isEqualTo(original.getId());
+        assertThat(editada.getAluno().getId()).isEqualTo(aluno1.getId());
+        assertThat(editada.getSala().getId()).isEqualTo(destino.getId());
+        assertThat(editada.getData()).isEqualTo(TERCA.plusDays(1));
+        assertThat(editada.getHoraFim()).isEqualTo(LocalTime.of(20, 0));
+        assertThat(reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(16, 0)).getId())
+                .isNotEqualTo(original.getId());
+    }
+
+    @Test
+    void reagendamentoEmConflitoOuPorOutroAlunoPreservaReserva() {
+        Reserva original = reservaService.reservar(aluno1.getId(), sala.getId(), TERCA, LocalTime.of(16, 0));
+        reservaService.reservar(aluno2.getId(), sala.getId(), TERCA, LocalTime.of(17, 0));
+
+        assertThatThrownBy(() -> reservaService.editar(original.getId(), aluno2.getId(), sala.getId(),
+                TERCA, LocalTime.of(18, 0))).hasMessage("error.booking.editOwner");
+        assertThatThrownBy(() -> reservaService.editar(original.getId(), aluno1.getId(), sala.getId(),
+                TERCA, LocalTime.of(17, 0))).hasMessage("error.booking.conflict");
+
+        assertThat(reservaService.buscarParaEdicao(original.getId(), aluno1.getId()).getHoraInicio())
+                .isEqualTo(LocalTime.of(16, 0));
     }
 
     @Test
     void naoPermiteRaDuplicadoESenhaFicaComHash() {
-        assertThatThrownBy(() -> usuarioService.cadastrarAluno("Clone", "c@ufscar.br", "824695", "123456"))
+        assertThatThrownBy(() -> usuarioService.cadastrarAluno("Clone", "c@ufscar.br", "100001", "aluno123"))
                 .isInstanceOf(RegraNegocioException.class);
 
-        assertThat(aluno1.getSenhaHash()).isNotEqualTo("123456").startsWith("$2");
-        assertThat(usuarioService.autenticar("824695", "123456")).isPresent();
-        assertThat(usuarioService.autenticar("824695", "errada")).isEmpty();
-        assertThat(usuarioService.autenticar("000000", "123456")).isEmpty();
+        assertThat(aluno1.getSenhaHash()).isNotEqualTo("aluno123").startsWith("$2");
+        assertThat(passwordEncoder.matches("aluno123", aluno1.getSenhaHash())).isTrue();
+        assertThat(passwordEncoder.matches("errada", aluno1.getSenhaHash())).isFalse();
     }
 }

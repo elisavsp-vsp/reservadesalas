@@ -1,0 +1,34 @@
+<section th:fragment="grade(edicao)" xmlns:th="http://www.thymeleaf.org">
+    <h2 class="h5" th:text="#{slot.title(${#temporals.format(data, #messages.msg('format.dateWithDay'))})}">Horários</h2>
+
+    <div th:unless="${diaUtil}" class="alert alert-warning" th:text="#{slot.weekend}"></div>
+    <div th:if="${diaUtil and sala.situacao.name() != 'DISPONIVEL'}" class="alert alert-warning"
+         th:text="#{error.room.unavailable}"></div>
+    <p class="small text-muted" th:if="${diaUtil}" th:text="#{slot.hours}"></p>
+
+    <div class="row g-2" th:if="${diaUtil}">
+        <div class="col-6 col-md-4 col-lg-3" th:each="h : ${horarios}">
+            <div class="card slot-card h-100" th:classappend="${h.status.name().toLowerCase()}">
+                <div class="card-body py-2">
+                    <div class="fw-semibold">
+                        <span th:text="${#temporals.format(h.inicio, 'HH:mm')}">08:00</span> –
+                        <span th:text="${#temporals.format(h.fim, 'HH:mm')}">09:00</span>
+                    </div>
+
+                    <form th:if="${h.disponivel and !usuario.administrador}"
+                          th:action="${edicao} ? @{/reservas/{id}/editar(id=${reserva.id})} : @{/reservas}"
+                          method="post" class="mt-1">
+                        <input type="hidden" name="salaId" th:value="${sala.id}">
+                        <input type="hidden" name="data" th:value="${data}">
+                        <input type="hidden" name="hora" th:value="${#temporals.format(h.inicio, 'HH:mm')}">
+                        <button type="submit" class="btn btn-success btn-sm w-100"
+                                th:text="${edicao} ? #{booking.moveHere} : #{action.reserve}">Reservar</button>
+                    </form>
+                    <span th:if="${!h.disponivel or usuario.administrador}"
+                          class="badge text-bg-light mt-1"
+                          th:text="#{${'slot.' + h.status.name()}}">Disponível</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

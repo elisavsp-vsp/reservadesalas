@@ -2,6 +2,8 @@ package br.ufscar.reservasalas.model;
 
 import jakarta.persistence.*;
 
+import java.time.Instant;
+
 @Entity
 @Table(name = "usuarios", uniqueConstraints = @UniqueConstraint(name = "uk_usuario_ra", columnNames = "ra"))
 public class Usuario {
@@ -24,6 +26,11 @@ public class Usuario {
     @Column(nullable = false)
     private String senhaHash;
 
+    @Column(length = 64, unique = true)
+    private String recuperacaoHash;
+
+    private Instant recuperacaoExpiraEm;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TipoUsuario tipo = TipoUsuario.ALUNO;
@@ -41,6 +48,20 @@ public class Usuario {
 
     public boolean isAdministrador() {
         return tipo == TipoUsuario.ADMINISTRADOR;
+    }
+
+    public void iniciarRecuperacao(String hash, Instant expiraEm) {
+        recuperacaoHash = hash;
+        recuperacaoExpiraEm = expiraEm;
+    }
+
+    public void encerrarRecuperacao() {
+        recuperacaoHash = null;
+        recuperacaoExpiraEm = null;
+    }
+
+    public Instant getRecuperacaoExpiraEm() {
+        return recuperacaoExpiraEm;
     }
 
     public Long getId() { return id; }

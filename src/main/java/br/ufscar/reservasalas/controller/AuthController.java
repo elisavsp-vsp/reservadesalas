@@ -1,61 +1,41 @@
 package br.ufscar.reservasalas.controller;
 
 import br.ufscar.reservasalas.config.UsuarioLogado;
-import br.ufscar.reservasalas.model.Usuario;
 import br.ufscar.reservasalas.service.RegraNegocioException;
 import br.ufscar.reservasalas.service.UsuarioService;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.Optional;
 
 @Controller
 public class AuthController {
 
     private final UsuarioService usuarioService;
 
+    @Autowired
     public AuthController(UsuarioService usuarioService) {
         this.usuarioService = usuarioService;
     }
 
     @GetMapping("/")
-    public String raiz(HttpSession sessao) {
-        UsuarioLogado u = (UsuarioLogado) sessao.getAttribute(UsuarioLogado.ATRIBUTO_SESSAO);
-        if (u == null) {
+    public String raiz(@AuthenticationPrincipal UsuarioLogado usuario) {
+        if (usuario == null) {
             return "redirect:/login";
         }
-        return u.isAdministrador() ? "redirect:/admin/reservas" : "redirect:/salas";
+        return usuario.isAdministrador() ? "redirect:/admin/reservas" : "redirect:/salas";
     }
-
-    // ---------- Login (RF004, RF005) ----------
 
     @GetMapping("/login")
-    public String loginForm(HttpSession sessao) {
-        return sessao.getAttribute(UsuarioLogado.ATRIBUTO_SESSAO) != null ? "redirect:/" : "login";
+    public String loginForm(@AuthenticationPrincipal UsuarioLogado usuario) {
+        return usuario == null ? "login" : "redirect:/";
     }
-
-    @PostMapping("/login")
-    public String login(@RequestParam String ra, @RequestParam String senha,
-                        HttpSession sessao, Model model) {
-        Optional<Usuario> usuario = usuarioService.autenticar(ra, senha);
-        if (usuario.isEmpty()) {
-            model.addAttribute("erro", "RA ou senha incorretos.");
-            model.addAttribute("raInformado", ra);
-            return "login";
-        }
-        sessao.setAttribute(UsuarioLogado.ATRIBUTO_SESSAO, UsuarioLogado.de(usuario.get()));
-        return "redirect:/";
-    }
-
-    // ---------- Cadastro (RF001 a RF003) ----------
 
     @GetMapping("/cadastro")
     public String cadastroForm(Model model) {
@@ -64,26 +44,18 @@ public class AuthController {
     }
 
     @PostMapping("/cadastro")
-    public String cadastrar(@Valid @ModelAttribute("cadastroForm") CadastroForm form,
-                            BindingResult resultado, Model model, RedirectAttributes flash) {
-        if (resultado.hasErrors()) {
-            return "cadastro";
+    public String cadastrar(@Valid @ModelAttribute CadastroForm cadastroForm,
+                            BindingResult resultado, RedirectAttributes flash) {
+        if (!resultado.hasErrors()) {
+            try {
+                usuarioService.cadastrarAluno(cadastroForm.getNome(), cadastroForm.getEmail(),
+                        cadastroForm.getRa(), cadastroForm.getSenha());
+                flash.addFlashAttribute("sucesso", "feedback.cadastro");
+                return "redirect:/login";
+            } catch (RegraNegocioException e) {
+                resultado.rejectValue("ra", e.getMessage());
+            }
         }
-        try {
-            usuarioService.cadastrarAluno(form.getNome(), form.getEmail(), form.getRa(), form.getSenha());
-        } catch (RegraNegocioException e) {
-            resultado.rejectValue("ra", "ra.duplicado", e.getMessage());
-            return "cadastro";
-        }
-        flash.addFlashAttribute("sucesso", "Cadastro realizado com sucesso. Faça login para continuar.");
-        return "redirect:/login";
-    }
-
-    // ---------- Logout (RF006) ----------
-
-    @PostMapping("/logout")
-    public String logout(HttpSession sessao, RedirectAttributes flash) {
-        sessao.invalidate();
-        return "redirect:/login?logout";
+        return "cadastro";
     }
 }

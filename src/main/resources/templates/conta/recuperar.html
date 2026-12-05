@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{reset.request.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container">
+    <div class="card auth-card">
+        <div class="card-body p-4">
+            <h1 class="h4" th:text="#{reset.request.title}">Recuperar senha</h1>
+            <div th:replace="~{fragments/layout :: mensagens}"></div>
+            <p class="text-muted small" th:text="#{reset.request.instructions}"></p>
+            <form th:action="@{/recuperar-senha}" th:object="${solicitacao}" method="post" novalidate>
+                <div class="mb-3">
+                    <label for="ra" class="form-label" th:text="#{field.ra}">RA</label>
+                    <input type="text" class="form-control" id="ra" th:field="*{ra}" autocomplete="username" maxlength="30"
+                           th:classappend="${#fields.hasErrors('ra')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{ra}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label" th:text="#{field.email}">E-mail</label>
+                    <input type="email" class="form-control" id="email" th:field="*{email}" autocomplete="email"
+                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{email}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" th:text="#{reset.request.submit}">Solicitar link</button>
+            </form>
+            <a class="d-block mt-3" th:href="@{/login}" th:text="#{auth.back}">Voltar para o login</a>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

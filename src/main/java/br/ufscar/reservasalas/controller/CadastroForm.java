@@ -1,25 +1,34 @@
 package br.ufscar.reservasalas.controller;
 
+import br.ufscar.reservasalas.service.Senhas;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** RF001 e RF002: campos obrigatorios do cadastro do aluno. */
 public class CadastroForm {
 
-    @NotBlank(message = "Informe o nome completo.")
+    @NotBlank(message = "{validation.nome.required}")
+    @Size(max = 255, message = "{validation.nome.size}")
     private String nome;
 
-    @NotBlank(message = "Informe o e-mail.")
-    @Email(message = "Informe um e-mail válido.")
+    @NotBlank(message = "{validation.email.required}")
+    @Email(message = "{validation.email.invalid}")
+    @Size(max = 255, message = "{validation.email.size}")
     private String email;
 
-    @NotBlank(message = "Informe o RA.")
+    @NotBlank(message = "{validation.ra.required}")
+    @Size(max = 30, message = "{validation.ra.size}")
     private String ra;
 
-    @NotBlank(message = "Informe a senha.")
-    @Size(min = 6, message = "A senha deve ter pelo menos 6 caracteres.")
+    @NotBlank(message = "{validation.senha.required}")
+    @Size(min = 6, message = "{validation.senha.size}")
     private String senha;
+
+    @AssertTrue(message = "{validation.senha.bytes}")
+    public boolean isSenhaDentroDoLimite() {
+        return Senhas.dentroDoLimite(senha);
+    }
 
     public String getNome() { return nome; }
     public void setNome(String nome) { this.nome = nome; }

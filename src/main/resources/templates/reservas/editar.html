@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{booking.edit})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container pb-4">
+    <nav th:aria-label="#{nav.breadcrumb}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/minhas-reservas}" th:text="#{nav.bookings}">Minhas reservas</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="#{booking.edit}">Editar reserva</li>
+        </ol>
+    </nav>
+    <h1 class="h3" th:text="#{booking.edit}">Editar reserva</h1>
+    <p th:text="#{booking.current(${reserva.sala.identificacao},${#temporals.format(reserva.data, #messages.msg('format.date'))},${#temporals.format(reserva.horaInicio, 'HH:mm')},${#temporals.format(reserva.horaFim, 'HH:mm')})}"></p>
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <form th:action="@{/reservas/{id}/editar(id=${reserva.id})}" method="get" class="row g-2 align-items-end mb-4">
+        <div class="col-12 col-sm-auto">
+            <label for="salaId" class="form-label" th:text="#{field.room}">Sala</label>
+            <select class="form-select" id="salaId" name="salaId" required>
+                <option th:each="opcao : ${salas}" th:value="${opcao.id}" th:selected="${opcao.id == sala.id}"
+                        th:text="${opcao.identificacao}"></option>
+            </select>
+        </div>
+        <div class="col-auto">
+            <label for="data" class="form-label" th:text="#{field.date}">Data</label>
+            <input type="date" class="form-control" id="data" name="data" th:value="${data}" required>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary" th:text="#{action.search}">Consultar</button>
+        </div>
+    </form>
+
+    <section th:replace="~{fragments/horarios :: grade(true)}"></section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

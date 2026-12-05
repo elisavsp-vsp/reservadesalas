@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Salas')}"></head>
+<html th:lang="${#locale.toLanguageTag()}" lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{nav.rooms})}"></head>
 <body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
 <main class="container">
-    <h1 class="h3 mb-1">Salas de estudo</h1>
-    <p class="text-muted">Escolha uma sala para consultar os horários e reservar.</p>
+    <h1 class="h3 mb-1" th:text="#{room.title}">Salas de estudo</h1>
+    <p class="text-muted" th:text="#{room.intro}">Escolha uma sala para consultar os horários e reservar.</p>
 
     <div th:replace="~{fragments/layout :: mensagens}"></div>
 
-    <div th:if="${#lists.isEmpty(salas)}" class="alert alert-secondary">Nenhuma sala cadastrada.</div>
+    <div th:if="${#lists.isEmpty(salas)}" class="alert alert-secondary" th:text="#{room.empty}">Nenhuma sala cadastrada.</div>
 
     <div class="row g-3">
         <div class="col-12 col-md-6 col-lg-4" th:each="sala : ${salas}">
@@ -20,11 +20,11 @@
                         <h2 class="h5 mb-1" th:text="${sala.identificacao}">Sala 01</h2>
                         <span class="badge"
                               th:classappend="${sala.situacao.name() == 'DISPONIVEL'} ? 'text-bg-success' : 'text-bg-warning'"
-                              th:text="${sala.situacao.descricao}">Disponível</span>
+                              th:text="#{${'room.status.' + sala.situacao.name()}}">Disponível</span>
                     </div>
                     <p class="mb-1 text-muted" th:text="${sala.localizacao}">Localização</p>
-                    <p class="mb-3">👥 Capacidade: <strong th:text="${sala.capacidade}">4</strong> pessoas</p>
-                    <a class="btn btn-primary mt-auto" th:href="@{/salas/{id}(id=${sala.id})}">Ver horários</a>
+                    <p class="mb-3" th:text="#{room.people(${sala.capacidade})}">Capacidade: 4 pessoas</p>
+                    <a class="btn btn-primary mt-auto" th:href="@{/salas/{id}(id=${sala.id})}" th:text="#{room.viewSlots}">Ver horários</a>
                 </div>
             </div>
         </div>

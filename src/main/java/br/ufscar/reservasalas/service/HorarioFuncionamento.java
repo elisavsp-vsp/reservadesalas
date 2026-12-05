@@ -14,6 +14,8 @@ public final class HorarioFuncionamento {
 
     private static final int[][] PERIODOS = {{8, 12}, {14, 20}};
 
+    private static final List<LocalTime> HORARIOS = carregarHorarios();
+
     private HorarioFuncionamento() {
     }
 
@@ -24,13 +26,17 @@ public final class HorarioFuncionamento {
 
     /** Horarios de inicio dos blocos de 1 hora: 08..11 e 14..19. */
     public static List<LocalTime> horariosDeInicio() {
+        return HORARIOS;
+    }
+
+    private static List<LocalTime> carregarHorarios() {
         List<LocalTime> lista = new ArrayList<>();
         for (int[] periodo : PERIODOS) {
             for (int h = periodo[0]; h < periodo[1]; h++) {
                 lista.add(LocalTime.of(h, 0));
             }
         }
-        return lista;
+        return List.copyOf(lista);
     }
 
     public static boolean horarioValido(LocalTime inicio) {

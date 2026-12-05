@@ -24,6 +24,15 @@ body {
     border-left: 5px solid #adb5bd;
 }
 
-.slot-card.livre { border-left-color: #198754; }
-.slot-card.ocupado { border-left-color: #dc3545; }
-.slot-card.minha { border-left-color: #0d6efd; }
+.slot-card.disponivel { border-left-color: #198754; }
+.slot-card.reservado { border-left-color: #dc3545; }
+.slot-card.minha_reserva { border-left-color: #0d6efd; }
+
+.profile-card {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.table td:last-child {
+    min-width: 8rem;
+}

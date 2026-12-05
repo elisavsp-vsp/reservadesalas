@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{error.page.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container">
+    <h1 class="h3" th:text="#{error.page.title}">Não foi possível abrir esta página</h1>
+    <p th:switch="${status}">
+        <span th:case="400" th:text="#{error.page.badRequest}"></span>
+        <span th:case="403" th:text="#{error.page.forbidden}"></span>
+        <span th:case="404" th:text="#{error.page.notFound}"></span>
+        <span th:case="*" th:text="#{error.page.generic}"></span>
+    </p>
+    <a class="btn btn-primary" th:href="@{/}" th:text="#{action.home}">Voltar ao início</a>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
