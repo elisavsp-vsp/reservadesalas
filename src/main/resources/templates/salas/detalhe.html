@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.toLanguageTag()}" lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${sala.identificacao})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container">
+    <nav th:aria-label="#{nav.breadcrumb}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/salas}" th:text="#{nav.rooms}">Salas</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${sala.identificacao}">Sala 01</li>
+        </ol>
+    </nav>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <div>
+                    <h1 class="h3 mb-1" th:text="${sala.identificacao}">Sala 01</h1>
+                    <p class="mb-0 text-muted" th:text="${sala.localizacao}">Localização</p>
+                </div>
+                <div class="text-md-end">
+                    <p class="mb-1" th:text="#{room.people(${sala.capacidade})}">Capacidade: 4 pessoas</p>
+                    <span class="badge"
+                          th:classappend="${sala.situacao.name() == 'DISPONIVEL'} ? 'text-bg-success' : 'text-bg-warning'"
+                          th:text="#{${'room.status.' + sala.situacao.name()}}">Disponível</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/layout :: mensagens}"></div>
+
+    <!-- RF009: consulta de disponibilidade por data -->
+    <form th:action="@{/salas/{id}(id=${sala.id})}" method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-auto">
+            <label for="data" class="form-label mb-1" th:text="#{field.date}">Data</label>
+            <input type="date" class="form-control" id="data" name="data" th:value="${data}" required>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary" th:text="#{action.search}">Consultar</button>
+        </div>
+    </form>
+
+    <section th:replace="~{fragments/horarios :: grade(false)}"></section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

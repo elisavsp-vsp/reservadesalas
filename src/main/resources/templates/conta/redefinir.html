@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{reset.form.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container">
+    <div class="card auth-card">
+        <div class="card-body p-4">
+            <h1 class="h4" th:text="#{reset.form.title}">Redefinir senha</h1>
+            <div th:unless="${codigoValido}">
+                <p class="alert alert-warning" role="alert" th:text="#{error.reset.invalid}"></p>
+                <a th:href="@{/recuperar-senha}" th:text="#{reset.form.newLink}">Solicitar novo link</a>
+            </div>
+            <form th:if="${codigoValido}" th:action="@{/redefinir-senha}" th:object="${novaSenha}" method="post" novalidate>
+                <div class="mb-3">
+                    <label for="senha" class="form-label" th:text="#{field.newPassword}">Nova senha</label>
+                    <input type="password" class="form-control" id="senha" name="senha" autocomplete="new-password"
+                           th:classappend="${#fields.hasErrors('senha') or #fields.hasErrors('senhaDentroDoLimite')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{senha}"></div>
+                    <div class="invalid-feedback" th:errors="*{senhaDentroDoLimite}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="confirmacao" class="form-label" th:text="#{field.confirmPassword}">Confirme a nova senha</label>
+                    <input type="password" class="form-control" id="confirmacao" name="confirmacao" autocomplete="new-password"
+                           th:classappend="${#fields.hasErrors('confirmacao') or #fields.hasErrors('senhasConferem')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{confirmacao}"></div>
+                    <div class="invalid-feedback" th:errors="*{senhasConferem}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" th:text="#{action.save}">Salvar</button>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

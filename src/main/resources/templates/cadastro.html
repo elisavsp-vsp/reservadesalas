@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html th:lang="${#locale.toLanguageTag()}" lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(#{auth.register})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container">
+    <div class="card auth-card">
+        <div class="card-body p-4">
+            <h1 class="h4 mb-1" th:text="#{auth.studentRegistration}">Cadastro de aluno</h1>
+            <p class="text-muted small" th:text="#{auth.registrationInstructions}">Preencha todos os campos para criar sua conta.</p>
+
+            <form th:action="@{/cadastro}" th:object="${cadastroForm}" method="post" novalidate>
+                <div class="mb-3">
+                    <label for="nome" class="form-label" th:text="#{field.name}">Nome completo</label>
+                    <input type="text" class="form-control" id="nome" autocomplete="name" maxlength="255" th:field="*{nome}"
+                           th:classappend="${#fields.hasErrors('nome')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{nome}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label" th:text="#{field.email}">E-mail</label>
+                    <input type="email" class="form-control" id="email" autocomplete="email" maxlength="255" th:field="*{email}"
+                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{email}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="ra" class="form-label" th:text="#{field.ra}">RA</label>
+                    <input type="text" class="form-control" id="ra" autocomplete="username" maxlength="30" th:field="*{ra}"
+                           th:classappend="${#fields.hasErrors('ra')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{ra}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="senha" class="form-label" th:text="#{field.password}">Senha</label>
+                    <input type="password" class="form-control" id="senha" autocomplete="new-password" th:field="*{senha}"
+                           th:classappend="${#fields.hasErrors('senha') or #fields.hasErrors('senhaDentroDoLimite')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{senha}"></div>
+                    <div class="invalid-feedback" th:errors="*{senhaDentroDoLimite}"></div>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" th:text="#{action.register}">Cadastrar</button>
+            </form>
+
+            <hr>
+            <p class="small mb-0 text-center"><span th:text="#{auth.hasAccount}">Já tem conta?</span> <a th:href="@{/login}" th:text="#{auth.login}">Entrar</a></p>
+        </div>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
